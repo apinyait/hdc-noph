@@ -1,1 +1,8 @@
-{"configured": false}
+{
+ "configured": true,
+ "algorithm": "PBKDF2-SHA256",
+ "iterations": 210000,
+ "salt": "w9GgEoyODkHacKV6dsn4kA==",
+ "hash": "buiSWnV5lhWFmdtbskC/Ae5s7ouDq1cWHxRtq+ouSdQ=",
+ "updated_at": "2026-12-05T10:27:36.858Z"
+}
