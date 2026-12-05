@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>การส่งข้อมูลเข้า HDC ของหน่วยบริการ จังหวัดนครนายก</title>
+<meta name="description" content="ระบบติดตามการส่งข้อมูลเข้าระบบคลังข้อมูลด้านการแพทย์และสุขภาพ (HDC) ของหน่วยบริการ จังหวัดนครนายก">
+<meta name="theme-color" content="#17694f">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<link rel="icon" type="image/png" href="assets/moph-logo.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="nyk" id="top">
+  <header class="nyk-top" id="header">
+    <div class="nyk-gwrap" aria-hidden="true"><img class="nyk-ganesha" id="ganesha" src="assets/ganesha.png" alt=""></div>
+    <div class="nyk-top-in">
+      <a class="nyk-logo nyk-home" href="#top" title="กลับหน้าแรก" aria-label="กลับหน้าแรก"><img src="assets/moph-logo.png" alt="ตรากระทรวงสาธารณสุข"></a>
+      <div class="nyk-top-t">
+        <div class="nyk-org">กระทรวงสาธารณสุข · สำนักงานสาธารณสุขจังหวัดนครนายก</div>
+        <h1>การส่งข้อมูลเข้าระบบคลังข้อมูลด้านการแพทย์และสุขภาพ (HDC) ของหน่วยบริการ จังหวัดนครนายก</h1>
+        <div class="nyk-sys">HDC Data Submission Monitoring System · ระบบติดตามการส่งข้อมูลรายเดือน</div>
+      </div>
+      <div class="nyk-top-r">
+        <span class="nyk-pill">NYK Health Analytics</span>
+        <button type="button" class="nyk-mini" id="ganesha-toggle"><span class="g-on">🙏 ซ่อนภาพมงคล</span><span class="g-off" hidden>🙏 แสดงภาพมงคล</span></button>
+        <span class="nyk-badge"><i></i>Upload ล่าสุด <b data-draw="lastup">—</b></span>
+      </div>
+    </div>
+  </header>
+
+  <div class="nyk-layout">
+  <aside class="nyk-side" aria-label="เมนูนำทาง">
+    <div class="nyk-side-h">เมนูรายงาน</div>
+    <nav class="nyk-side-nav">
+      <a href="#overview"><i>📊</i><span>ภาพรวม</span></a>
+      <a href="#hdc-summary"><i>🧾</i><span>สรุปการส่ง HDC</span></a>
+      <a href="#compliance"><i>✅</i><span>ความสม่ำเสมอ</span></a>
+      <a href="#alerts"><i>🔔</i><span>แจ้งเตือน</span><b class="nyk-nbadge" data-draw="side-badge" hidden></b></a>
+      <a href="#heatmap"><i>📅</i><span>ปฏิทินการส่ง</span></a>
+      <a href="#trend"><i>📈</i><span>แนวโน้ม</span></a>
+      <a href="#units-table"><i>🏥</i><span>รายหน่วยบริการ</span></a>
+      <a href="#security"><i>🛡</i><span>ความปลอดภัย</span></a>
+      <a href="#manual"><i>📘</i><span>คู่มือ</span></a>
+    </nav>
+    <button type="button" class="nyk-execbtn nyk-side-exec" id="exec-open"><i>📄</i><span>สรุปสำหรับผู้บริหาร</span></button>
+    <button type="button" class="nyk-execbtn nyk-side-exec nyk-side-sheet" data-hdc-sheet><i>📊</i><span>สรุปการส่ง HDC (Excel)</span></button>
+    <div class="nyk-side-foot">Upload ล่าสุด<br><b data-draw="lastup">—</b></div>
+  </aside>
+  <main class="nyk-main">
+
+  <p class="nyk-loaderr" id="load-error" hidden>โหลดข้อมูลไม่สำเร็จ กรุณารีเฟรชหน้าอีกครั้ง</p>
+
+  <section class="nyk-alertwrap" id="alert-top" aria-label="แจ้งเตือนการส่งข้อมูล" aria-live="polite">
+    <div data-draw="alert-banner"></div>
+    <div class="ab-acts">
+      <a class="nyk-btn ab-go" href="#alerts">🔔 ดูรายชื่อที่ต้องติดตาม</a>
+      <button type="button" class="nyk-btn ghost" data-export="alerts" data-fmt="xlsx">⬇ Excel</button>
+      <button type="button" class="nyk-btn ghost" data-export="alerts" data-fmt="pdf">⬇ PDF</button>
+    </div>
+  </section>
+
+  <div class="nyk-info" id="start-note">
+    <div><span>ขอบเขตการติดตาม</span><b>ติดตามผลการส่งข้อมูลอย่างต่อเนื่อง ตั้งแต่ต้นปีงบประมาณ พ.ศ. 2570 (1 ตุลาคม 2569)</b></div>
+    <div><span>ช่วงข้อมูลในระบบ</span><b data-draw="range">—</b></div>
+    <div><span>หน่วยบริการที่ติดตาม</span><b data-draw="info-units">—</b> หน่วย ใน 4 อำเภอ</div>
+    <div><span>แหล่งข้อมูล</span><b>รายงานผลการนำเข้าข้อมูล HDC</b> (ผู้ดูแลนำเข้ารายเดือน)</div>
+  </div>
+
+  <section class="nyk-card nyk-exec" id="exec" hidden>
+    <div class="nyk-exec-bar"><b style="color:var(--navy2);font-size:22px">📄 สรุปสำหรับผู้บริหาร</b>
+      <div class="nyk-exp"><button type="button" class="nyk-btn pdf" id="exec-pdf">⬇ ดาวน์โหลด PDF</button><button type="button" class="nyk-btn ghost" id="exec-close">✕ ปิด</button></div></div>
+    <p class="nyk-note">สรุปจากข้อมูลจริงตามตัวกรองที่เลือก (เดือน อำเภอ ประเภท) · เปลี่ยนตัวกรองแล้วสรุปจะคำนวณใหม่ทันที</p>
+    <p class="nyk-expmsg" id="exec-busy" hidden>กำลังสร้าง PDF…</p><p class="nyk-expmsg bad" id="exec-fail" hidden>สร้างหรือบันทึก PDF ไม่สำเร็จ ลองใหม่อีกครั้ง</p>
+    <div data-draw="exec-body"></div>
+  </section>
+
+  <div class="nyk-sec" id="overview"><span>1</span><div><h2>ภาพรวมการส่งข้อมูล</h2><p>สรุปผลตามตัวกรองที่เลือก</p></div></div>
+
+  <p class="nyk-lead" id="summary"><span data-draw="lead">—</span></p>
+
+  <div class="nyk-card nyk-filters" id="filters">
+    <label class="full">เดือน
+      <div class="nyk-seg" role="group" aria-label="เลือกเดือน" data-draw="f-month"></div>
+    </label>
+    <label>อำเภอ<select class="dash-select" data-draw="f-amphoe" aria-label="อำเภอ"></select></label>
+    <label>ประเภทหน่วยบริการ<select class="dash-select" data-draw="f-type" aria-label="ประเภทหน่วยบริการ"></select></label>
+    <label class="full">หน่วยบริการ<select class="dash-select" data-draw="f-unit" aria-label="หน่วยบริการ"></select></label>
+    <button type="button" class="nyk-clear" id="clear">ล้างตัวกรอง</button>
+    <label class="full nyk-fstat">สถานะการนำเข้าข้อมูล
+      <div class="nyk-seg" role="group" aria-label="เลือกสถานะการนำเข้าข้อมูล" data-draw="f-status"></div>
+    </label>
+  </div>
+
+  <div class="nyk-kpis" id="kpis">
+    <div class="nyk-kpi"><div class="l">จำนวนครั้งที่นำเข้า</div><div class="v" data-draw="k-up">—</div><div class="s">ครั้ง ในช่วงที่เลือก (สถานะนำเข้าสำเร็จ <span data-draw="k-ok">—</span>%)</div></div>
+    <div class="nyk-kpi"><div class="l">หน่วยบริการที่ส่งข้อมูล</div><div class="v"><span data-draw="k-sent">—</span><small> / <span data-draw="k-tot">—</span></small></div><div class="s">หน่วย ในขอบเขตตัวกรอง</div></div>
+    <div class="nyk-kpi"><div class="l">ความครอบคลุมการส่ง</div><div class="v"><span data-draw="k-pct">—</span><small>%</small></div><div class="s">ของหน่วยบริการที่มีข้อมูลนำเข้า</div></div>
+    <div class="nyk-kpi"><div class="l">วันที่ส่งเฉลี่ยต่อหน่วย</div><div class="v" data-draw="k-days">—</div><div class="s">วัน/หน่วย (นับวันที่มีการนำเข้าอย่างน้อย 1 ครั้ง)</div></div>
+  </div>
+
+  <div class="nyk-card" id="hdc-summary" style="margin-bottom:16px">
+    <div class="nyk-cardhead">
+      <div><h2>สรุปข้อมูลการส่งเข้า HDC ของหน่วยบริการ จ.นครนายก</h2>
+      <p class="nyk-note">ปุ่มสถานะการนำเข้าข้อมูล: แตะปุ่มเพื่อกรองทั้งแดชบอร์ดเฉพาะสถานะนั้น แตะซ้ำเพื่อยกเลิก · ตารางรายอำเภอแตะแถวเพื่อกรองอำเภอ</p></div>
+      <div class="nyk-exp">
+        <button type="button" class="nyk-btn nyk-sheetbtn" data-hdc-sheet title="ดาวน์โหลด Excel 4 แผ่นงาน: สรุป · รายการนำเข้า · รายหน่วยบริการ · รอนำเข้า จากข้อมูลล่าสุดตามตัวกรองที่เลือก">📊 สรุปการส่งเข้า HDC (Spreadsheet)</button>
+      </div>
+    </div>
+    <p class="nyk-expmsg" id="sum-busy" hidden>กำลังสร้างไฟล์ Excel…</p>
+    <p class="nyk-expmsg bad" id="sum-fail" hidden>สร้างหรือบันทึกไฟล์ไม่สำเร็จ ลองใหม่อีกครั้ง</p>
+    <div class="nyk-stbtns" data-draw="s-status"></div>
+    <p class="nyk-lead" style="margin:12px 0"><span data-draw="s-lead">—</span></p>
+    <h3 class="nyk-h3">สรุปรายอำเภอ</h3>
+    <div class="nyk-tablebox">
+      <table>
+        <thead><tr><th>อำเภอ</th><th class="n">หน่วยบริการ</th><th class="n">ส่งแล้ว</th><th class="n">ความครอบคลุม</th><th class="n">จำนวนครั้ง</th><th class="n">นำเข้าสำเร็จ</th><th class="n">รอนำเข้า</th><th class="n">ไม่สำเร็จ</th><th>ส่งล่าสุด</th></tr></thead>
+        <tbody data-draw="t-amp"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="nyk-sec"><span>2</span><div><h2>ความสม่ำเสมอของการส่งข้อมูล</h2><p>ร้อยละวันทำการที่หน่วยบริการส่งข้อมูล เทียบกับเกณฑ์</p></div></div>
+  <div class="nyk-card" id="compliance" style="margin-bottom:16px">
+    <p class="nyk-note">ช่วง <span data-draw="m-period">—</span> · วันทำการ <span data-draw="m-work">—</span> วัน (จันทร์–ศุกร์ ไม่รวมวันหยุดราชการ) · เกณฑ์ส่งสม่ำเสมอ ≥ <span data-draw="m-target">—</span>% ของวันทำการ</p>
+    <p class="nyk-lead" style="margin:6px 0 12px"><span data-draw="m-sentence">—</span></p>
+    <div class="nyk-chips">
+      <div class="nyk-chip" style="--c:#4f9a76"><b data-draw="m-good">—</b><span>ส่งสม่ำเสมอ (≥ เกณฑ์)</span></div>
+      <div class="nyk-chip" style="--c:#d2a54e"><b data-draw="m-watch">—</b><span>ควรติดตาม (50% ถึงต่ำกว่าเกณฑ์)</span></div>
+      <div class="nyk-chip" style="--c:#cf8a5e"><b data-draw="m-low">—</b><span>ส่งน้อย (ต่ำกว่า 50%)</span></div>
+      <div class="nyk-chip" style="--c:#c26466"><b data-draw="m-none">—</b><span>ไม่ส่งเลย</span></div>
+      <div class="nyk-chip" style="--c:#17694f"><b data-draw="m-avg">—</b><span>% วันทำการที่ส่ง (เฉลี่ยทุกหน่วย)</span></div>
+    </div>
+    <h3 class="nyk-h3">สัดส่วนหน่วยบริการตามระดับความสม่ำเสมอ แยกอำเภอ</h3>
+    <div class="nyk-legend"><span style="--c:#4f9a76">ส่งสม่ำเสมอ</span><span style="--c:#d2a54e">ควรติดตาม</span><span style="--c:#cf8a5e">ส่งน้อย</span><span style="--c:#c26466">ไม่ส่ง</span></div>
+    <div class="nyk-chart" data-draw="c-status" style="min-height:200px"></div>
+  </div>
+
+  <div class="nyk-sec"><span>3</span><div><h2>การแจ้งเตือนและติดตาม</h2><p>รายชื่อหน่วยบริการที่ต้องประสานติดตาม</p></div></div>
+  <div class="nyk-card" id="alerts" style="margin-bottom:16px">
+    <div class="nyk-cardhead">
+      <div><h2>แจ้งเตือน: หน่วยที่ไม่ได้ส่งข้อมูลตั้งแต่ <span data-draw="m-alertdays">—</span> วันขึ้นไป</h2>
+      <p class="nyk-note">นับจากวันที่ส่งล่าสุดถึงวันสุดท้ายของช่วงที่เลือก · พบ <span data-draw="m-alerts">—</span> หน่วย · ใช้เป็นรายชื่อประสานติดตามเฉพาะหน่วยที่เกี่ยวข้อง · แตะแถวเพื่อดูรายหน่วย</p></div>
+      <div class="nyk-exp"><button type="button" class="nyk-btn" data-export="alerts" data-fmt="xlsx">⬇ Excel</button><button type="button" class="nyk-btn pdf" data-export="alerts" data-fmt="pdf">⬇ PDF</button></div>
+    </div>
+    <div class="nyk-tablebox" style="max-height:420px">
+      <table>
+        <thead><tr><th>รหัสหน่วย</th><th>หน่วยบริการ</th><th>ตำบล</th><th>อำเภอ</th><th>ส่งล่าสุด</th><th class="n">ไม่ได้ส่ง (วัน)</th><th class="n">% วันทำการที่ส่ง</th></tr></thead>
+        <tbody data-draw="t-alerts"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="nyk-sec"><span>4</span><div><h2>ปฏิทินการส่งข้อมูลรายหน่วยรายวัน</h2><p>เห็นวันที่แต่ละหน่วยส่งและขาดส่ง</p></div></div>
+  <div class="nyk-card" id="heatmap" style="margin-bottom:16px">
+    <p class="nyk-note">1 ช่อง = 1 วัน · สีฟ้าเข้มขึ้นตามจำนวนครั้งที่นำเข้า · สีแดงอ่อน = วันทำการที่ไม่ได้ส่ง · คอลัมน์สีเทา = เสาร์–อาทิตย์/วันหยุด · ตัวเลขท้ายแถว = % วันทำการที่ส่ง · แตะชื่อหน่วยเพื่อกรอง · เลือกเดือนด้านบนเพื่อดูทีละเดือน</p>
+    <div class="nyk-heat" data-draw="c-heat"></div>
+  </div>
+
+  <div class="nyk-sec"><span>5</span><div><h2>แนวโน้มการส่งข้อมูล</h2><p>รายเดือน รายอำเภอ และรายวัน</p></div></div>
+  <div class="nyk-grid" id="trend">
+    <div class="nyk-card" id="monthly">
+      <h2>จำนวนการนำเข้ารายเดือน</h2>
+      <p class="nyk-note">แท่ง = จำนวนครั้ง · ใต้แท่ง = หน่วยที่ส่ง/หน่วยทั้งหมด (ไม่ขึ้นกับตัวกรองเดือน) · เดือนที่ข้อมูลไม่ครบเดือนจะมีวงเล็บช่วงวันที่</p>
+      <div class="nyk-chart" data-draw="c-month"></div>
+    </div>
+    <div class="nyk-card" id="amphoe">
+      <h2>รายอำเภอ แยกเดือน</h2>
+      <p class="nyk-note">จำนวนครั้งที่นำเข้า ตามอำเภอที่ตั้งของหน่วยบริการ · แตะแท่งเพื่อกรองอำเภอ</p>
+      <div class="nyk-legend" data-draw="legend"></div>
+      <div class="nyk-chart" data-draw="c-amphoe"></div>
+    </div>
+    <div class="nyk-card nyk-wide" id="daily">
+      <h2>จำนวนการนำเข้ารายวัน</h2>
+      <p class="nyk-note">ดูความสม่ำเสมอของการส่งภายในเดือน · สีตามเดือน</p>
+      <div class="nyk-chart" data-draw="c-daily" style="min-height:230px"></div>
+    </div>
+  </div>
+
+  <div class="nyk-sec"><span>6</span><div><h2>รายละเอียดรายหน่วยบริการ</h2><p>ตารางสำหรับตรวจสอบและส่งออกเป็น Excel / PDF</p></div></div>
+  <div class="nyk-card" id="missing" style="margin-bottom:16px">
+    <div class="nyk-cardhead">
+      <div><h2>หน่วยบริการที่ไม่มีการนำเข้าในช่วงที่เลือก</h2>
+      <p class="nyk-note">เทียบกับรายชื่อหน่วยบริการ <span data-draw="miss-n">—</span> หน่วย</p></div>
+      <div class="nyk-exp"><button type="button" class="nyk-btn" data-export="missing" data-fmt="xlsx">⬇ Excel</button><button type="button" class="nyk-btn pdf" data-export="missing" data-fmt="pdf">⬇ PDF</button></div>
+    </div>
+    <div class="nyk-tablebox">
+      <table>
+        <thead><tr><th>รหัสหน่วย</th><th>หน่วยบริการ</th><th>ตำบล</th><th>อำเภอ</th></tr></thead>
+        <tbody data-draw="t-miss"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="nyk-card" id="units-table">
+    <div class="nyk-cardhead">
+      <div><h2>รายหน่วยบริการ แยกเดือน</h2>
+      <p class="nyk-note">จำนวนครั้งที่นำเข้าในแต่ละเดือน · แถวสีแดง = ไม่มีการนำเข้าในช่วงที่เลือก · แตะแถวเพื่อกรองหน่วยบริการ</p></div>
+      <div class="nyk-exp"><button type="button" class="nyk-btn" data-export="unit_table" data-fmt="xlsx">⬇ Excel</button><button type="button" class="nyk-btn pdf" data-export="unit_table" data-fmt="pdf">⬇ PDF</button></div>
+    </div>
+    <div class="nyk-tablebox">
+      <table>
+        <thead data-draw="th-units"></thead>
+        <tbody data-draw="t-units"></tbody>
+      </table>
+    </div>
+  </div>
+  <p class="nyk-expmsg" id="exp-busy" hidden>กำลังสร้างไฟล์…</p>
+  <p class="nyk-expmsg bad" id="exp-fail" hidden>สร้างหรือบันทึกไฟล์ไม่สำเร็จ ลองใหม่อีกครั้ง</p>
+
+  <details id="security" class="nyk-card nyk-manual" style="margin-top:16px">
+    <summary>ความมั่นคงปลอดภัยของระบบและการคุ้มครองข้อมูล</summary>
+    <ul class="nyk-sec-list">
+      <li><b>เว็บไซต์แบบคงที่ (Static site):</b> หน้านี้ไม่มีระบบฐานข้อมูล ไม่มีการเข้าสู่ระบบ และไม่รับข้อมูลจากผู้ใช้ จึงไม่มีช่องทางให้ผู้อื่นแก้ไขข้อมูลผ่านหน้าเว็บ การปรับปรุงข้อมูลทำโดยผู้ดูแลผ่าน GitHub เท่านั้น และทุกการเปลี่ยนแปลงถูกบันทึกในประวัติ (commit history) ตรวจย้อนหลังได้</li>
+      <li><b>นโยบายความปลอดภัยของเนื้อหา (CSP):</b> หน้าเว็บโหลดสคริปต์ได้เฉพาะไฟล์ในเว็บไซต์นี้เท่านั้น (รวมไลบรารี D3 ที่เก็บไว้ในตัว) ไม่มีสคริปต์จากภายนอก และไม่ส่งข้อมูลไปยังเว็บไซต์อื่น</li>
+      <li><b>การป้องกันโค้ดแทรก (XSS):</b> ข้อความจากไฟล์ข้อมูลแสดงเป็นข้อความล้วนเสมอ ไม่ถูกตีความเป็นคำสั่ง</li>
+      <li><b>การคุ้มครองข้อมูลส่วนบุคคล (PDPA):</b> ระบบไม่มีข้อมูลผู้ป่วยหรือข้อมูลส่วนบุคคล มีเพียงชื่อและรหัสหน่วยบริการ วันเวลา และสถานะการนำเข้า</li>
+      <li><b>การเข้ารหัสระหว่างรับส่ง:</b> GitHub Pages ให้บริการผ่าน HTTPS</li>
+      <li><b>การส่งออกรายงาน:</b> ไฟล์ Excel และ PDF สร้างในเครื่องของผู้ใช้ ไม่ส่งข้อมูลไปยังบริการภายนอก</li>
+      <li><b>ความรับผิดชอบของหน่วยงาน:</b> ฉบับนี้เป็นฉบับเผยแพร่สาธารณะ ฉบับสำหรับผู้ดูแล (นำเข้าไฟล์ ตั้งค่าเกณฑ์ ปฏิทินวันหยุด Audit log) ใช้งานในระบบที่จำกัดสิทธิ์ ประเมินความเสี่ยงร่วมกับหน่วยงานด้านเทคโนโลยีสารสนเทศ ตามประมวลแนวทางปฏิบัติภายใต้ พ.ร.บ.การรักษาความมั่นคงปลอดภัยไซเบอร์ พ.ศ. 2562</li>
+    </ul>
+  </details>
+
+  <details id="manual" class="nyk-card nyk-manual" style="margin-top:16px">
+    <summary>คู่มือการใช้งานและนิยามตัวชี้วัด</summary>
+    <h3 class="nyk-h3">สำหรับผู้ใช้งาน (ผู้บริหาร ผู้รับผิดชอบงานระดับอำเภอและหน่วยบริการ)</h3>
+    <ol>
+      <li>เลือกเดือน อำเภอ ประเภท หรือหน่วยบริการที่แผงตัวกรอง ทุกกราฟและตารางจะเปลี่ยนตาม แตะแท่งกราฟรายอำเภอหรือแถวในตารางเพื่อกรองได้ทันที กด "ล้างตัวกรอง" เพื่อกลับสู่ภาพรวม · ลิงก์ในแถบที่อยู่จะจำตัวกรองไว้ คัดลอกไปแชร์มุมมองเดียวกันได้</li>
+      <li><b>แถบแจ้งเตือนด้านบนสุด</b> สรุปจำนวนหน่วยที่ต้องติดตามแยกระดับ: <b>วิกฤต</b> (ไม่ได้ส่งตั้งแต่ 2 เท่าของจำนวนวันแจ้งเตือน หรือไม่ส่งเลย) และ <b>เฝ้าระวัง</b> (ถึงเกณฑ์แจ้งเตือน) แตะชื่อหน่วยหรืออำเภอเพื่อกรองทันที</li>
+      <li><b>ปุ่มสถานะการนำเข้าข้อมูล</b> (นำเข้าสำเร็จ · รอนำเข้า · ไม่สำเร็จ) แตะเพื่อกรองทั้งแดชบอร์ดเฉพาะสถานะนั้น แตะซ้ำเพื่อยกเลิก</li>
+      <li>ปุ่ม <b>"📊 สรุปการส่งเข้า HDC (Spreadsheet)"</b> ดาวน์โหลด Excel 4 แผ่นงาน (สรุป · รายการนำเข้า · รายหน่วยบริการ · รอนำเข้า) ตามตัวกรองที่เลือก</li>
+      <li>ปุ่ม <b>"📄 สรุปสำหรับผู้บริหาร"</b> แสดงสรุปหนึ่งหน้า และดาวน์โหลดเป็น PDF สำหรับนำเสนอ</li>
+      <li>ใช้ตาราง "แจ้งเตือน" เป็นรายชื่อหน่วยที่ต้องประสานติดตาม ส่งออกเป็น Excel หรือ PDF แนบหนังสือแจ้งเฉพาะหน่วยที่เกี่ยวข้อง และใช้ "ปฏิทินการส่งข้อมูล" ดูว่าหน่วยใดขาดส่งวันใด</li>
+    </ol>
+    <h3 class="nyk-h3">สำหรับผู้ดูแลระบบ (ปรับปรุงข้อมูลบน GitHub)</h3>
+    <ol>
+      <li>ข้อมูลอยู่ในโฟลเดอร์ <b>data/</b>: seed.csv (รายการนำเข้าตั้งต้น) · batches.json (ไฟล์ที่นำเข้าเพิ่ม) · units.csv (รายชื่อหน่วยบริการ) · settings.json (เกณฑ์และวันหยุดราชการ)</li>
+      <li>รายละเอียดวิธีปรับปรุงอยู่ในไฟล์ README.md ของ repository</li>
+    </ol>
+    <h3 class="nyk-h3">นิยามตัวชี้วัด</h3>
+    <ul>
+      <li><b>จำนวนครั้งที่นำเข้า</b> = จำนวนรายการในรายงานผลการนำเข้า (1 รายการต่อการอัปโหลด 1 ครั้ง)</li>
+      <li><b>ความครอบคลุมการส่ง</b> = หน่วยที่มีการนำเข้าอย่างน้อย 1 ครั้งในช่วง ÷ หน่วยบริการทั้งหมดในขอบเขต × 100</li>
+      <li><b>% วันทำการที่ส่ง</b> = จำนวนวันทำการที่หน่วยมีการนำเข้า ÷ จำนวนวันทำการในช่วง × 100 (วันทำการ = จันทร์–ศุกร์ หักวันหยุดราชการ)</li>
+      <li><b>ระดับความสม่ำเสมอ</b>: ส่งสม่ำเสมอ = ตั้งแต่เกณฑ์ขึ้นไป (80%) · ควรติดตาม = 50% ถึงต่ำกว่าเกณฑ์ · ส่งน้อย = ต่ำกว่า 50% · ไม่ส่ง = ไม่มีการนำเข้าเลย</li>
+      <li><b>ไม่ได้ส่ง (วัน)</b> = จำนวนวันจากวันที่ส่งล่าสุดถึงวันสุดท้ายของช่วงข้อมูล แจ้งเตือนเมื่อถึง 7 วัน</li>
+      <li><b>ระดับการแจ้งเตือน</b>: วิกฤต = ไม่ส่งเลยในช่วงที่เลือก หรือไม่ได้ส่งตั้งแต่ 2 เท่าของจำนวนวันแจ้งเตือน · เฝ้าระวัง = ไม่ได้ส่งถึงจำนวนวันแจ้งเตือนแต่ยังไม่ถึงระดับวิกฤต</li>
+      <li><b>สถานะการนำเข้า</b> = สถานะตามรายงานของระบบ HDC: นำเข้าสำเร็จ · รอนำเข้า (ส่งแล้ว รอระบบประมวลผล) · ไม่สำเร็จ</li>
+    </ul>
+    <h3 class="nyk-h3">การทำงานของระบบ</h3>
+    <ul>
+      <li><b>นำเข้า</b> รายงานผลการนำเข้าข้อมูล HDC → <b>ตรวจสอบ</b> และจับคู่หน่วยด้วยรหัส 5 หลัก → <b>รวม</b> ทุกไฟล์ ตัดรายการซ้ำ ใช้สถานะล่าสุด → <b>คำนวณ</b> ตัวชี้วัด ความสม่ำเสมอเทียบวันทำการ และระดับแจ้งเตือน → <b>แสดงผล</b> แจ้งเตือน และส่งออก Excel/PDF/สรุปผู้บริหาร → <b>ติดตาม</b> แจ้งเฉพาะหน่วยที่เกี่ยวข้องและตรวจผลรอบถัดไป</li>
+    </ul>
+  </details>
+
+  <details id="notes" class="nyk-card" style="margin-top:16px">
+    <summary>ข้อสังเกตเรื่องคุณภาพข้อมูลและนิยาม</summary>
+    <ul>
+      <li><b>ไฟล์ตั้งต้น (PDF ณ 3 ธ.ค. 2569):</b> 851 รายการ ครอบคลุม 1 ต.ค. – 3 ธ.ค. 2569 · <b>ไฟล์เพิ่มเติม (CSV 3–5 ธ.ค. 2569):</b> 36 รายการ สถานะ "รอนำเข้า" · รวม ณ 5 ธ.ค. 2569 = 887 รายการ จาก 62/63 หน่วย</li>
+      <li><b>สถานะ "รอนำเข้า":</b> รายการที่ระบบ HDC ยังไม่ประมวลผล นับเป็นวันที่หน่วยบริการส่งข้อมูลแล้ว แต่ไม่นับในสัดส่วน "นำเข้าสำเร็จ" · เมื่อนำเข้าไฟล์รอบถัดไป สถานะจะถูกแทนที่ด้วยสถานะล่าสุด</li>
+      <li><b>การรวมหลายไฟล์:</b> แถวที่หน่วยและวันเวลาตรงกัน นับตามไฟล์ที่มีจำนวนแถวนั้นมากที่สุด ไม่บวกซ้ำ และใช้สถานะจากไฟล์ที่นำเข้าล่าสุด</li>
+      <li><b>การนำเข้าซ้ำในนาทีเดียวกัน:</b> มี <span data-draw="dup">—</span> แถว (ในช่วงที่เลือก) ที่หน่วยเดียวกันนำเข้าหลายครั้งในนาทีเดียวกัน เช่น ส่งหลายแฟ้มพร้อมกัน</li>
+      <li><b>รายชื่อหน่วยบริการ (ตัวหาร):</b> 63 หน่วย รวมโรงพยาบาลศูนย์การแพทย์สมเด็จพระเทพรัตนราชสุดาฯ (รหัส 14904 จัดไว้ ต.องครักษ์) สุขศาลาศรีนครินทรวิโรฒใช้รหัส 99842 · สอ.เฉลิมพระเกียรติ 60 พรรษา นวมินทราชินี (02394) จัดไว้ อ.เมืองนครนายก ควรตรวจสอบ</li>
+      <li><b>ประเภท:</b> "โรงพยาบาล" = ชื่อขึ้นต้นด้วย โรงพยาบาล, "รพ.สต." = รพ.สต. สถานีอนามัย และสุขศาลา · <b>เวลา:</b> ตามที่ระบบแสดง (เวลาไทย)</li>
+    </ul>
+  </details>
+
+  </main>
+  </div>
+
+  <footer class="nyk-foot">
+    <div class="nyk-foot-l"><span class="nyk-logo"><img src="assets/moph-logo.png" alt="ตรากระทรวงสาธารณสุข"></span><div><b>สำนักงานสาธารณสุขจังหวัดนครนายก</b><br>ระบบติดตามการส่งข้อมูลเข้า HDC <span class="nyk-ver">· เวอร์ชัน 2.0 (5 ธ.ค. 2569)</span><br><span class="nyk-ver">พัฒนาโดย นางสาวอภิญญา บำรุงสุข นักวิชาการคอมพิวเตอร์ปฏิบัติการ กลุ่มงานสุขภาพดิจิทัล</span></div></div>
+    <div>Created by APINYA Digital © 2026 All Rights Reserved.</div>
+  </footer>
+</div>
+
+<script src="js/vendor/d3.min.js"></script>
+<script src="js/dash-shim.js"></script>
+<script src="js/nyk-core.js"></script>
+<script src="js/nyk-monitor.js"></script>
+<script src="js/nyk-tools.js"></script>
+<script src="js/nyk-exec.js"></script>
+<script src="js/nyk-status.js"></script>
+<script src="js/nyk-sheet.js"></script>
+<script src="js/nyk-alert.js"></script>
+</body>
+</html>
