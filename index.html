@@ -8,15 +8,15 @@
 <meta name="theme-color" content="#17694f">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
-<link rel="icon" type="image/png" href="assets/moph-logo.png">
-<link rel="stylesheet" href="css/style.css">
+<link rel="icon" type="image/png" href="moph-logo.png">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div class="nyk" id="top">
   <header class="nyk-top" id="header">
-    <div class="nyk-gwrap" aria-hidden="true"><img class="nyk-ganesha" id="ganesha" src="assets/ganesha.png" alt=""></div>
+    <div class="nyk-gwrap" aria-hidden="true"><img class="nyk-ganesha" id="ganesha" src="ganesha.png" alt=""></div>
     <div class="nyk-top-in">
-      <a class="nyk-logo nyk-home" href="#top" title="กลับหน้าแรก" aria-label="กลับหน้าแรก"><img src="assets/moph-logo.png" alt="ตรากระทรวงสาธารณสุข"></a>
+      <a class="nyk-logo nyk-home" href="#top" title="กลับหน้าแรก" aria-label="กลับหน้าแรก"><img src="moph-logo.png" alt="ตรากระทรวงสาธารณสุข"></a>
       <div class="nyk-top-t">
         <div class="nyk-org">กระทรวงสาธารณสุข · สำนักงานสาธารณสุขจังหวัดนครนายก</div>
         <h1>การส่งข้อมูลเข้าระบบคลังข้อมูลด้านการแพทย์และสุขภาพ (HDC) ของหน่วยบริการ จังหวัดนครนายก</h1>
@@ -235,7 +235,7 @@
     </ol>
     <h3 class="nyk-h3">สำหรับผู้ดูแลระบบ (ปรับปรุงข้อมูลบน GitHub)</h3>
     <ol>
-      <li>ข้อมูลอยู่ในโฟลเดอร์ <b>data/</b>: seed.csv (รายการนำเข้าตั้งต้น) · batches.json (ไฟล์ที่นำเข้าเพิ่ม) · units.csv (รายชื่อหน่วยบริการ) · settings.json (เกณฑ์และวันหยุดราชการ)</li>
+      <li>ไฟล์ข้อมูล: seed.csv (รายการนำเข้าตั้งต้น) · batches.json (ไฟล์ที่นำเข้าเพิ่ม) · units.csv (รายชื่อหน่วยบริการ) · settings.json (เกณฑ์และวันหยุดราชการ)</li>
       <li>รายละเอียดวิธีปรับปรุงอยู่ในไฟล์ README.md ของ repository</li>
     </ol>
     <h3 class="nyk-h3">นิยามตัวชี้วัด</h3>
@@ -270,19 +270,19 @@
   </div>
 
   <footer class="nyk-foot">
-    <div class="nyk-foot-l"><span class="nyk-logo"><img src="assets/moph-logo.png" alt="ตรากระทรวงสาธารณสุข"></span><div><b>สำนักงานสาธารณสุขจังหวัดนครนายก</b><br>ระบบติดตามการส่งข้อมูลเข้า HDC <span class="nyk-ver">· เวอร์ชัน 2.0 (5 ธ.ค. 2569)</span><br><span class="nyk-ver">พัฒนาโดย นางสาวอภิญญา บำรุงสุข นักวิชาการคอมพิวเตอร์ปฏิบัติการ กลุ่มงานสุขภาพดิจิทัล</span></div></div>
+    <div class="nyk-foot-l"><span class="nyk-logo"><img src="moph-logo.png" alt="ตรากระทรวงสาธารณสุข"></span><div><b>สำนักงานสาธารณสุขจังหวัดนครนายก</b><br>ระบบติดตามการส่งข้อมูลเข้า HDC <span class="nyk-ver">· เวอร์ชัน 2.0 (5 ธ.ค. 2569)</span><br><span class="nyk-ver">พัฒนาโดย นางสาวอภิญญา บำรุงสุข นักวิชาการคอมพิวเตอร์ปฏิบัติการ กลุ่มงานสุขภาพดิจิทัล</span></div></div>
     <div>Created by APINYA Digital © 2026 All Rights Reserved.</div>
   </footer>
 </div>
 
-<script src="js/vendor/d3.min.js"></script>
-<script src="js/dash-shim.js"></script>
-<script src="js/nyk-core.js"></script>
-<script src="js/nyk-monitor.js"></script>
-<script src="js/nyk-tools.js"></script>
-<script src="js/nyk-exec.js"></script>
-<script src="js/nyk-status.js"></script>
-<script src="js/nyk-sheet.js"></script>
-<script src="js/nyk-alert.js"></script>
+<script src="d3.min.js"></script>
+<script src="dash-shim.js"></script>
+<script src="nyk-core.js"></script>
+<script src="nyk-monitor.js"></script>
+<script src="nyk-tools.js"></script>
+<script src="nyk-exec.js"></script>
+<script src="nyk-status.js"></script>
+<script src="nyk-sheet.js"></script>
+<script src="nyk-alert.js"></script>
 </body>
 </html>
