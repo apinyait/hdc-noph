@@ -42,7 +42,9 @@
     params(){return Object.assign({},params);},
     setParams(o){Object.assign(params,o||{});writeHash();schedule();},
     resetParams(){params=Object.assign({},DEFAULT_PARAMS);writeHash();schedule();},
-    onData(cb){dataCbs.push(cb);}
+    onData(cb){dataCbs.push(cb);},
+    // ใช้ในหน้าผู้ดูแล: แทนชุดข้อมูลในหน่วยความจำ เพื่อดูผลก่อนดาวน์โหลดไฟล์
+    setData(name,data){datasets.set(name,data);schedule();}
   };
 
   // ดาวน์โหลดไฟล์ในเครื่องผู้ใช้ (แทนบริการดาวน์โหลดของ Claude)
