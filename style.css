@@ -387,3 +387,16 @@ body{background:#e6f3ee}
 .nyk-login input:focus,.nyk-login-f input:focus{outline:2px solid #3a9a78;outline-offset:1px}
 .nyk-login-f{max-width:560px}
 .nyk-login .nyk-btn,.nyk-login-f .nyk-btn{min-height:44px;align-self:flex-start}
+.nyk-tabs{display:flex;gap:6px;background:rgba(255,255,255,.45);border:1px solid rgba(255,255,255,.7);border-radius:999px;padding:4px;margin-bottom:10px}
+.nyk-tabs button{flex:1;font:inherit;font-size:18px;font-weight:700;border:0;border-radius:999px;padding:8px 12px;background:transparent;color:var(--navy);cursor:pointer;min-height:44px}
+.nyk-tabs button.on{background:linear-gradient(180deg,#1f8063,#17694f);color:#fff}
+.nyk-consent{flex-direction:row!important;align-items:flex-start;gap:10px!important;font-size:15px!important;line-height:1.45}
+.nyk-consent input{min-height:auto!important;width:22px;height:22px;flex:none;margin-top:2px}
+.nyk-acts{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.nyk-acts .nyk-btn{margin:0;font-size:15px;padding:3px 12px}
+.nyk-pend{display:inline-block;font-size:15px;background:#c9962e;color:#fff;border-radius:999px;padding:1px 10px;vertical-align:4px}
+#who{font-size:16px}
+.nyk-login .nyk-note b{color:var(--navy2)}
+.nyk-diff{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
+.nyk-dchip{border-radius:999px;padding:2px 12px;font-size:16px;font-weight:700}
+.nyk-dchip.new{background:#e3f2ec;color:#1f6b4c}.nyk-dchip.upd{background:#f7ecd2;color:#7a5a17}.nyk-dchip.dup{background:#eef1f3;color:#55636b}

@@ -67,12 +67,37 @@
   }
   const get=async(p,kind)=>{const r=await fetch(p,{cache:'no-cache'});if(!r.ok)throw new Error(p+' '+r.status);return kind==='csv'?csv(await r.text()):r.json();};
 
-  window.addEventListener('DOMContentLoaded',async()=>{
-    try{
+  const API_RE=/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/;
+  async function apiUrl(){try{const r=await fetch('api-config.json',{cache:'no-store'});if(!r.ok)return '';const c=await r.json();const u=String(c.api_url||'').trim();
+    return API_RE.test(u)||window.NYK_TEST_API===u?u:'';}catch(e){return '';}}
+  // โหลดจาก Google Sheets (ข้อมูลหลัก) · ถ้าไม่ได้ ใช้ไฟล์สำรองบน GitHub
+  async function loadGoogle(u){
+    const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),15000);
+    try{const r=await fetch(u+'?action=data&t='+Date.now(),{cache:'no-store',redirect:'follow',signal:ctl.signal});const j=await r.json();
+      if(!j.ok||!Array.isArray(j.units)||!j.units.length)throw new Error(j.error||'ยังไม่มีข้อมูลใน Google Sheets');return j;}
+    finally{clearTimeout(to);}
+  }
+  async function load(){
+    const u=await apiUrl();let src='github',err='';
+    if(u){try{const j=await loadGoogle(u);
+        datasets.set('seed',[]);datasets.set('units',j.units.map(x=>Object.assign({id:x.code},x)));
+        datasets.set('batches',j.batches||[]);datasets.set('settings',[Object.assign({id:'main'},j.settings||{})]);datasets.set('audit',[]);
+        src='google';}
+      catch(e){err=String(e&&e.message||e);console.warn('Google Sheets',e);}}
+    if(src==='github'){
       const [seed,units,batches,settings]=await Promise.all([get('seed.csv','csv'),get('units.csv','csv'),get('batches.json'),get('settings.json')]);
-      datasets.set('seed',seed);datasets.set('units',units.map(u=>Object.assign({id:u.code},u)));
+      datasets.set('seed',seed);datasets.set('units',units.map(x=>Object.assign({id:x.code},x)));
       datasets.set('batches',batches);datasets.set('settings',[Object.assign({id:'main'},settings)]);datasets.set('audit',[]);
-    }catch(e){console.error('โหลดข้อมูลไม่สำเร็จ',e);['seed','units','batches','settings','audit'].forEach(k=>{if(!datasets.has(k))datasets.set(k,[]);});
+    }
+    window.nykSource={src,api:u,err};
+    document.querySelectorAll('[data-source-note]').forEach(e=>{e.textContent=src==='google'?'Google Sheets (ข้อมูลล่าสุด)':(u?'ไฟล์สำรองบน GitHub (เชื่อม Google Sheets ไม่ได้)':'ไฟล์บน GitHub');});
+    document.querySelectorAll('[data-fallback-warn]').forEach(e=>{e.hidden=!(u&&src!=='google');});
+  }
+  window.dash.reload=async()=>{try{await load();}catch(e){console.error(e);}schedule();};
+
+  window.addEventListener('DOMContentLoaded',async()=>{
+    try{await load();}
+    catch(e){console.error('โหลดข้อมูลไม่สำเร็จ',e);['seed','units','batches','settings','audit'].forEach(k=>{if(!datasets.has(k))datasets.set(k,[]);});
       const b=document.getElementById('load-error');if(b)b.hidden=false;}
     ready=true;render();
   });

@@ -101,12 +101,51 @@
     dash.draw('admin-preview');
   }));
 
-  const cur=()=>{if(!A.batches){const d=dash.data('batches');A.batches=d.status==='ok'?d.data.slice():[];}return A.batches;};
-  function addBatch(){
-    const pz=A.parsed;if(!pz)return;const id='b'+Date.now();
-    cur().push({id:id+'-p1',batch:id,file:pz.file,imported_at:new Date().toISOString(),part:1,parts:1,n:pz.rows.length,from:pz.from,to:pz.to,rows:pz.rows});
-    A.ok=`เพิ่ม ${fmt(pz.rows.length)} แถว จากไฟล์ ${pz.file} แล้ว · อย่าลืมกด "ดาวน์โหลด batches.json" และอัปโหลดขึ้น GitHub`;A.parsed=null;
-    $('#admin-file').forEach(i=>{i.value='';});markDirty(true);dash.setData('batches',A.batches.slice());
+  const cur=()=>{const d=dash.data('batches');return d.status==='ok'?d.data:[];};
+  const api=(a,b)=>{if(!window.nykApi)throw new Error('ยังไม่ได้เข้าสู่ระบบ');return nykApi(a,b);};
+  // ---------- เทียบกับข้อมูลเดิม: ใหม่ / อัปเดตสถานะ / ซ้ำ (หลักเดียวกับเซิร์ฟเวอร์) ----------
+  function existing(){
+    const units=dash.data('units').data||[];const codeOf=new Map(units.map(u=>[u.unit,u.code]));
+    const list=[];const seed=dash.data('seed').data||[];
+    if(seed.length)list.push({t:'',rows:seed.map(r=>codeOf.has(r.unit)?[codeOf.get(r.unit),r.upload_at,r.status]:['',r.upload_at,r.status,r.unit])});
+    (dash.data('batches').data||[]).forEach(b=>{let rows=b.rows;if(typeof rows==='string'){try{rows=JSON.parse(rows);}catch(e){rows=[];}}list.push({t:String(b.imported_at||''),rows:rows||[]});});
+    list.sort((a,b)=>a.t.localeCompare(b.t));
+    const idx=new Map();let last='';
+    list.forEach(b=>{const m=new Map();b.rows.forEach(r=>{const k=JSON.stringify([r[0],r[1],r[0]?'':(r[3]||'')]);if(!m.has(k))m.set(k,[]);m.get(k).push(r[2]);if(r[1]>last)last=r[1];});
+      for(const [k,sts] of m){const o=idx.get(k);idx.set(k,{n:Math.max(o?o.n:0,sts.length),sts});}});
+    return {idx,last};
+  }
+  function diff(rows){
+    const ex=existing();const g=new Map();
+    rows.forEach(r=>{const k=JSON.stringify([r[0],r[1],r[0]?'':(r[3]||'')]);if(!g.has(k))g.set(k,[]);g.get(k).push(r);});
+    let added=0,updated=0,dup=0;const changes={};
+    for(const [k,grp] of g){const o=ex.idx.get(k),sts=grp.map(r=>r[2]);
+      if(!o){added+=grp.length;continue;}
+      const extra=Math.max(0,grp.length-o.n);const changed=sts.join('|')!==o.sts.slice(0,sts.length).join('|');
+      if(extra||changed){added+=extra;const u=grp.length-extra;if(changed){updated+=u;const key=o.sts[o.sts.length-1]+' → '+sts[sts.length-1];changes[key]=(changes[key]||0)+u;}else dup+=u;}
+      else dup+=grp.length;}
+    return {added,updated,dup,changes,last:ex.last};
+  }
+  // ความต่อเนื่องของช่วงเวลา: ไฟล์ใหม่ต่อจากข้อมูลเดิมหรือไม่
+  function continuity(pz,d){
+    if(!d.last)return {ok:true,text:'ยังไม่มีข้อมูลเดิม'};
+    const lastDay=d.last.slice(0,10),from=pz.from.slice(0,10),to=pz.to.slice(0,10);
+    const next=new Date(Date.parse(lastDay+'T00:00:00Z')+86400000).toISOString().slice(0,10);
+    if(to<=lastDay&&!d.added)return {ok:true,text:`ไฟล์นี้อยู่ในช่วงข้อมูลเดิม (ถึง ${nyk.tLabel(d.last)}) ใช้อัปเดตสถานะ`};
+    if(from<=next)return {ok:true,text:`ต่อเนื่องจากข้อมูลเดิม: เดิมถึง ${nyk.tLabel(d.last)} → ใหม่ถึง ${nyk.tLabel(pz.to)}`};
+    const gapTo=new Date(Date.parse(from+'T00:00:00Z')-86400000).toISOString().slice(0,10);
+    return {ok:false,text:`มีช่วงว่าง ${nyk.dLabel(next)} – ${nyk.dLabel(gapTo)} ระหว่างข้อมูลเดิม (ถึง ${nyk.tLabel(d.last)}) กับไฟล์นี้ (เริ่ม ${nyk.tLabel(pz.from)}) · ควรส่งออกรายงานจาก HDC ให้ครอบคลุมช่วงนี้ หรือเลือกช่วงวันที่เริ่มจาก ${nyk.dLabel(next)}`};
+  }
+
+  async function addBatch(btn){
+    const pz=A.parsed;if(!pz||A.busy)return;A.busy=true;A.msg='';if(btn){btn.disabled=true;btn.textContent='กำลังบันทึก…';}
+    try{
+      const j=await api('importBatch',{file:pz.file,rows:pz.rows});
+      A.ok=j.n?`อัปเดตข้อมูลจากไฟล์ ${pz.file} แล้ว: เพิ่มใหม่ ${fmt(j.added)} แถว · อัปเดตสถานะ ${fmt(j.updated)} แถว · ข้ามรายการซ้ำ ${fmt(j.dup)} แถว · แดชบอร์ดแสดงข้อมูลล่าสุดทันที`
+        :`ไฟล์ ${pz.file}: ${j.message||'ไม่มีข้อมูลใหม่'} (ข้าม ${fmt(j.dup)} แถว)`;A.parsed=null;
+      $('#admin-file').forEach(i=>{i.value='';});await dash.reload();
+    }catch(e){A.msg='บันทึกไม่สำเร็จ: '+e.message;}
+    A.busy=false;dash.draw('admin-preview');
   }
 
   dash.draw('admin-preview',el=>{
@@ -116,11 +155,20 @@
     const pz=A.parsed;if(!pz)return;
     const box=mk('div','nyk-adm-box');const line=t=>{const p=document.createElement('p');p.textContent=t;box.appendChild(p);};
     line(`ไฟล์: ${pz.file} · อ่านได้ ${fmt(pz.rows.length)} แถว · ช่วง ${nyk.tLabel(pz.from)} – ${nyk.tLabel(pz.to)}`);
-    line('สถานะ: '+pz.status.map(([s,n])=>`${s} ${fmt(n)}`).join(' · '));
+    line('สถานะในไฟล์: '+pz.status.map(([s,n])=>`${s} ${fmt(n)}`).join(' · '));
+    const d=diff(pz.rows),cont=continuity(pz,d);
+    const sum=document.createElement('div');sum.className='nyk-diff';box.appendChild(sum);
+    const chip=(cls,t)=>{const x=document.createElement('span');x.className='nyk-dchip '+cls;x.textContent=t;sum.appendChild(x);};
+    chip('new',`➕ ใหม่ ${fmt(d.added)} แถว`);
+    chip('upd',`🔄 อัปเดตสถานะ ${fmt(d.updated)} แถว`+(Object.keys(d.changes).length?' ('+Object.entries(d.changes).map(([k,n])=>`${k} ${fmt(n)}`).join(', ')+')':''));
+    chip('dup',`⏭ ซ้ำกับข้อมูลเดิม ${fmt(d.dup)} แถว (ไม่บันทึกซ้ำ)`);
+    const cp=document.createElement('p');cp.className='nyk-adm '+(cont.ok?'good':'bad');cp.textContent=(cont.ok?'✓ ':'⚠ ')+cont.text;box.appendChild(cp);
+    pz.nothing=!d.added&&!d.updated;
     if(pz.bad)line(`ข้ามแถวที่อ่านวันที่ไม่ได้ ${fmt(pz.bad)} แถว`);
     if(pz.outRange)line(`ข้ามแถวที่วันที่อยู่นอกช่วงที่ระบบติดตาม (ก่อน 1 ต.ค. 2569 หรือเป็นวันในอนาคต) ${fmt(pz.outRange)} แถว`);
     if(pz.unknown.length)line(`ไม่พบในรายชื่อหน่วยบริการ ${pz.unknown.length} ชื่อ (จะแสดงอำเภอ "ไม่ระบุ"): `+pz.unknown.slice(0,8).map(([n,c])=>`${n} (${c})`).join(', ')+(pz.unknown.length>8?' …':''));
-    const b=document.createElement('button');b.type='button';b.className='nyk-btn';b.textContent='เพิ่มเข้ารายการ';b.onclick=addBatch;box.appendChild(b);
+    const b=document.createElement('button');b.type='button';b.className='nyk-btn';
+    if(pz.nothing){b.textContent='ไม่มีข้อมูลใหม่ให้บันทึก';b.disabled=true;}else{b.textContent='💾 อัปเดตข้อมูลเข้า Google Sheets';b.onclick=()=>addBatch(b);}box.appendChild(b);
     const c=document.createElement('button');c.type='button';c.className='nyk-btn ghost';c.textContent='ยกเลิก';c.onclick=()=>{A.parsed=null;$('#admin-file').forEach(i=>{i.value='';});dash.draw('admin-preview');};box.appendChild(c);
   });
 
@@ -132,9 +180,11 @@
     g.forEach(b=>{const tr=tb.insertRow();const c=(t,n)=>{const td=tr.insertCell();td.textContent=t;if(n)td.className='n';};
       c(b.f.file);c(fmt(b.docs.reduce((s,x)=>s+(x.n||(x.rows||[]).length),0)),1);c(`${nyk.tLabel(b.f.from)} – ${nyk.tLabel(b.f.to)}`);
       const ia=b.f.imported_at?new Date(b.f.imported_at):null;c(ia&&!isNaN(ia)?ia.toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short'}):'—');
-      const td=tr.insertCell();const del=document.createElement('button');del.type='button';del.className='nyk-btn ghost';del.textContent='ลบ';
-      let armed=false;del.onclick=()=>{if(!armed){armed=true;del.textContent='ยืนยันลบ';return;}
-        A.batches=cur().filter(x=>(x.batch||x.id)!==b.id);A.ok=`ลบไฟล์ ${b.f.file} ออกจากรายการแล้ว · ดาวน์โหลด batches.json แล้วอัปโหลดขึ้น GitHub`;markDirty(true);dash.setData('batches',A.batches.slice());};
+      const td=tr.insertCell();if(!window.nykRole||nykRole()!=='admin')return;const del=document.createElement('button');del.type='button';del.className='nyk-btn ghost';del.textContent='ลบ';
+      let armed=false;del.onclick=async()=>{if(!armed){armed=true;del.textContent='ยืนยันลบ';return;}
+        del.disabled=true;del.textContent='กำลังลบ…';
+        try{await api('deleteBatch',{batch:b.id});A.ok=`ลบไฟล์ ${b.f.file} ออกจาก Google Sheets แล้ว`;A.msg='';await dash.reload();}
+        catch(e){A.msg='ลบไม่สำเร็จ: '+e.message;del.disabled=false;del.textContent='ลบ';}dash.draw('admin-preview');};
       td.appendChild(del);});
   });
 
@@ -146,7 +196,34 @@
     el.textContent=`ผลหลังรวมทุกไฟล์: ${fmt(r.uploads)} รายการ · หน่วยที่ส่งแล้ว ${fmt(r.units_sent)}/${fmt(r.units_total)} · นำเข้าสำเร็จ ${r.success_pct}% · รอนำเข้า ${fmt(pend)} · ข้อมูล ${nyk.dLabel(lt.first_date)} – ${nyk.dLabel(lt.last_date)}`;
   });
 
-  $('#dl-batches').forEach(b=>b.addEventListener('click',async()=>{await download('batches.json',cur());markDirty(false);A.ok='ดาวน์โหลด batches.json แล้ว · นำไปอัปโหลดขึ้น GitHub แทนไฟล์เดิม';dash.draw('admin-preview');}));
+  // สำรองข้อมูล: ดาวน์โหลดสำเนาจาก Google Sheets เป็นไฟล์ (ใช้เป็นไฟล์สำรองบน GitHub ได้)
+  $('#dl-batches').forEach(b=>b.addEventListener('click',async()=>{
+    const st=dash.data('settings').data||[];const s0=Object.assign({},st[0]||{});delete s0.id;
+    await download('batches.json',cur());await download('settings.json',s0);
+    const u=dash.data('units').data||[];const csv='code,unit,unit_type,tambon,amphoe\n'+u.map(x=>[x.code,x.unit,x.unit_type,x.tambon,x.amphoe].join(',')).join('\n')+'\n';
+    const dl=await claude.use('downloads');await dl.save({filename:'units.csv',data:new Blob([csv],{type:'text/csv'})});
+    if(window.nykLog)nykLog('ดาวน์โหลดสำรองข้อมูล',`${cur().length} ไฟล์ · ${u.length} หน่วยบริการ`);
+    A.ok='ดาวน์โหลดสำรองแล้ว: batches.json · settings.json · units.csv (อัปโหลดขึ้น GitHub เพื่อเป็นไฟล์สำรองเมื่อ Google ขัดข้อง)';dash.draw('admin-preview');}));
+
+  // ย้ายข้อมูลตั้งต้นจากไฟล์บน GitHub เข้า Google Sheets (ครั้งแรกครั้งเดียว)
+  const showMigrate=()=>{const src=window.nykSource||{};const need=src.api&&src.src!=='google'&&window.nykRole&&nykRole()==='admin';
+    $('#admin-migrate').forEach(e=>{e.hidden=!need;});$('#migrate-err').forEach(e=>{e.textContent=src.err?('สาเหตุ: '+src.err):'';});};
+  dash.onData(showMigrate);document.addEventListener('nyk-login',showMigrate);
+  $('#migrate-btn').forEach(btn=>btn.addEventListener('click',async()=>{
+    const m=$('#migrate-msg')[0];m.hidden=true;btn.disabled=true;btn.textContent='กำลังย้ายข้อมูล…';
+    try{
+      const get=async(p,t)=>{const r=await fetch(p,{cache:'no-store'});if(!r.ok)throw new Error('อ่าน '+p+' ไม่ได้');return t==='csv'?r.text():r.json();};
+      const csv=t=>{const L=t.replace(/^\uFEFF/,'').trim().split(/\r?\n/);const H=L[0].split(',');return L.slice(1).map(l=>{const v=l.split(',');return Object.fromEntries(H.map((h,i)=>[h,v[i]||'']));});};
+      const [seedT,unitT,batches,settings]=await Promise.all([get('seed.csv','csv'),get('units.csv','csv'),get('batches.json'),get('settings.json')]);
+      const units=csv(unitT);const codeOf=new Map(units.map(u=>[u.unit,u.code]));
+      const seedRows=csv(seedT).map(r=>codeOf.has(r.unit)?[codeOf.get(r.unit),r.upload_at,r.status]:['',r.upload_at,r.status,r.unit]);
+      const all=[{batch:'seed',file:'ไฟล์ตั้งต้น (PDF ณ 3 ธ.ค. 2569)',imported_at:'2026-12-03T03:21:00.000Z',rows:seedRows}].concat(batches);
+      const j=await api('migrate',{units,settings,batches:all});
+      m.className='nyk-adm good';m.textContent=`ย้ายข้อมูลแล้ว: หน่วยบริการ ${fmt(j.units)} หน่วย · ${fmt(j.rows)} แถว · ต่อจากนี้ข้อมูลทั้งหมดอยู่ใน Google Sheets`;m.hidden=false;
+      await dash.reload();
+    }catch(e){m.className='nyk-adm bad';m.textContent='ย้ายข้อมูลไม่สำเร็จ: '+e.message;m.hidden=false;}
+    btn.disabled=false;btn.textContent='ย้ายข้อมูลตั้งต้นเข้า Google Sheets';
+  }));
 
   // ---------- ตั้งค่าเกณฑ์ ----------
   const toThai=s=>{const [y,m,d]=s.split('-');return `${+d}/${+m}/${+y+543}`;};
@@ -174,10 +251,11 @@
         const hol=raw.map(parseD);if(!(t>=1&&t<=100)||!(a>=1&&a<=90)||!(dl>=1&&dl<=60)||!ow||hol.some(h=>!h))throw new Error('bad');
         const list=Array.from(new Set(hol)).sort();
         const obj={alert_days:a,deadline_days:dl,target_pct:t,owner:ow,holidays:list,holiday_names:window.nykHolNames?nykHolNames(list):{},updated_at:new Date().toISOString()};
-        await download('settings.json',obj);
-        dash.setData('settings',[Object.assign({id:'main'},obj)]);
+        btn.disabled=true;
+        try{await api('saveSettings',{settings:obj});}catch(err){btn.disabled=false;$('#set-bad').forEach(x=>{x.textContent='บันทึกไม่สำเร็จ: '+err.message;x.hidden=false;});return;}
+        btn.disabled=false;await dash.reload();
         $('#set-ok').forEach(e=>{e.hidden=false;});markSet(false);
-      }catch(e){$('#set-bad').forEach(x=>{x.hidden=false;});}
+      }catch(e){$('#set-bad').forEach(x=>{x.textContent='ค่าที่กรอกไม่ถูกต้อง ตรวจเกณฑ์ (1–100) วันแจ้งเตือน (1–90) กำหนดดำเนินการ (1–60) และผู้ติดตามผล';x.hidden=false;});}
     },0);
   }));
 })();

@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#17694f">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <link rel="icon" type="image/png" href="moph-logo.png">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -19,10 +19,11 @@
       <div class="nyk-top-t">
         <div class="nyk-org">กระทรวงสาธารณสุข · สำนักงานสาธารณสุขจังหวัดนครนายก</div>
         <h1>⚙ ผู้ดูแลระบบ: ระบบติดตามการส่งข้อมูลเข้า HDC</h1>
-        <div class="nyk-sys">นำเข้าไฟล์รายงาน · ตั้งค่าเกณฑ์ · วันหยุดราชการ · แล้วดาวน์โหลดไฟล์ข้อมูลไปอัปโหลดขึ้น GitHub</div>
+        <div class="nyk-sys">นำเข้าไฟล์รายงาน · ตั้งค่าเกณฑ์ · วันหยุดราชการ · จัดการสมาชิก · บันทึกลง Google Sheets</div>
       </div>
       <div class="nyk-top-r">
         <a class="nyk-btn ghost" href="index.html">← กลับหน้าแดชบอร์ด</a>
+        <span class="nyk-badge" id="who" data-auth-only hidden></span>
         <button type="button" class="nyk-btn ghost" id="logout-btn" data-auth-only hidden>🔒 ออกจากระบบ</button>
       </div>
     </div>
@@ -30,66 +31,87 @@
 
   <p class="nyk-empty" id="auth-loading">กำลังตรวจสอบ…</p>
 
-  <section class="nyk-card nyk-login" id="auth-login" hidden>
-    <h2>🔐 เข้าสู่ระบบผู้ดูแล</h2>
-    <form id="login-form" autocomplete="on">
-      <label>ชื่อผู้ใช้<input id="login-user" name="username" autocomplete="username" required maxlength="32"></label>
-      <label>รหัสผ่าน<input id="login-pass" name="password" type="password" autocomplete="current-password" required maxlength="128"></label>
-      <button class="nyk-btn" id="login-btn" type="submit">เข้าสู่ระบบ</button>
-      <p class="nyk-adm bad" id="login-msg" hidden></p>
-    </form>
-    <p class="nyk-note">ใส่รหัสผิด 5 ครั้งระงับ 5 นาที · ออกจากระบบอัตโนมัติเมื่อไม่ใช้งาน 30 นาที · ปิดเบราว์เซอร์แล้วต้องเข้าสู่ระบบใหม่</p>
+  <section class="nyk-card nyk-login" id="auth-noapi" hidden>
+    <h2>⚙ ยังไม่ได้เชื่อมระบบสมาชิก</h2>
+    <p class="nyk-note">ผู้ดูแล repository ต้องติดตั้งระบบสมาชิกบน Google Sheets + Apps Script แล้วใส่ที่อยู่เว็บแอป (ลงท้าย <b>/exec</b>) ในไฟล์ <b>api-config.json</b> ตามคู่มือใน README</p>
   </section>
 
-  <section class="nyk-card nyk-login" id="auth-setup" hidden>
-    <h2>🔐 ตั้งชื่อผู้ใช้และรหัสผ่านผู้ดูแล (ครั้งแรก)</h2>
-    <p class="nyk-note">ยังไม่ได้ตั้งรหัสผ่าน กรอกด้านล่างแล้วกดสร้าง ระบบจะดาวน์โหลดไฟล์ <b>admin-auth.json</b> ให้นำไปอัปโหลดขึ้น GitHub แทนไฟล์เดิม ไฟล์นี้เก็บเฉพาะค่าแฮช ไม่มีรหัสผ่านจริง</p>
-    <div class="nyk-login-f">
-      <label>ชื่อผู้ใช้ (4–32 ตัว a–z 0–9 . _ -)<input id="setup-user" autocomplete="username" maxlength="32"></label>
-      <label>รหัสผ่าน (อย่างน้อย 12 ตัว มีตัวพิมพ์เล็ก ใหญ่ ตัวเลข และอักขระพิเศษ)<input id="setup-pass" type="password" autocomplete="new-password" maxlength="128"></label>
-      <label>ยืนยันรหัสผ่าน<input id="setup-pass2" type="password" autocomplete="new-password" maxlength="128"></label>
-      <button class="nyk-btn" id="setup-btn" type="button">สร้างไฟล์ admin-auth.json</button>
-      <p class="nyk-adm bad" id="setup-msg" hidden></p>
+  <section class="nyk-card nyk-login" id="auth-login" hidden>
+    <div class="nyk-tabs" role="tablist">
+      <button type="button" role="tab" id="tab-login" class="on" aria-selected="true">🔐 เข้าสู่ระบบ</button>
+      <button type="button" role="tab" id="tab-register" aria-selected="false">📝 สมัครสมาชิก</button>
+    </div>
+    <div id="pane-login">
+      <form id="login-form" autocomplete="on">
+        <label>ชื่อผู้ใช้<input id="login-user" name="username" autocomplete="username" required maxlength="32"></label>
+        <label>รหัสผ่าน<input id="login-pass" name="password" type="password" autocomplete="current-password" required maxlength="128"></label>
+        <button class="nyk-btn" id="login-btn" type="submit">เข้าสู่ระบบ</button>
+        <p class="nyk-adm bad" id="login-msg" hidden></p>
+      </form>
+      <p class="nyk-note">ใส่รหัสผิด 5 ครั้งระงับ 15 นาที · ไม่ใช้งาน 30 นาทีออกจากระบบอัตโนมัติ · สมาชิกใหม่ต้องรอผู้ดูแลระบบอนุมัติก่อนเข้าใช้งาน</p>
+    </div>
+    <div id="pane-register" hidden>
+      <form id="reg-form" autocomplete="on">
+        <label>ชื่อ–สกุล<input id="reg-name" autocomplete="name" required maxlength="100"></label>
+        <label>ตำแหน่ง<input id="reg-pos" autocomplete="organization-title" required maxlength="100" placeholder="เช่น นักวิชาการคอมพิวเตอร์"></label>
+        <label>หน่วยงาน<input id="reg-unit" list="unit-list" required maxlength="150" placeholder="เช่น สสจ.นครนายก / รพ.นครนายก / สสอ.บ้านนา"></label>
+        <datalist id="unit-list"><option value="สำนักงานสาธารณสุขจังหวัดนครนายก"><option value="สำนักงานสาธารณสุขอำเภอเมืองนครนายก"><option value="สำนักงานสาธารณสุขอำเภอปากพลี"><option value="สำนักงานสาธารณสุขอำเภอบ้านนา"><option value="สำนักงานสาธารณสุขอำเภอองครักษ์"><option value="โรงพยาบาลนครนายก"></datalist>
+        <label>อีเมล<input id="reg-email" type="email" autocomplete="email" required maxlength="120"></label>
+        <label>เบอร์โทรศัพท์ (ไม่บังคับ)<input id="reg-phone" type="tel" autocomplete="tel" maxlength="20"></label>
+        <label>ชื่อผู้ใช้ (4–32 ตัว a–z 0–9 . _ -)<input id="reg-user" autocomplete="username" required maxlength="32"></label>
+        <label>รหัสผ่าน (อย่างน้อย 12 ตัว มีตัวพิมพ์เล็ก ใหญ่ ตัวเลข และอักขระพิเศษ)<input id="reg-pass" type="password" autocomplete="new-password" required maxlength="128"></label>
+        <label>ยืนยันรหัสผ่าน<input id="reg-pass2" type="password" autocomplete="new-password" required maxlength="128"></label>
+        <label class="nyk-consent"><input type="checkbox" id="reg-consent"> <span>ข้าพเจ้ายินยอมให้สำนักงานสาธารณสุขจังหวัดนครนายกเก็บชื่อ–สกุล ตำแหน่ง หน่วยงาน อีเมล และเบอร์โทรศัพท์ เพื่อยืนยันตัวตนและควบคุมสิทธิ์การใช้งานระบบนี้เท่านั้น ตาม พ.ร.บ.คุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562 และขอให้ลบข้อมูลได้โดยแจ้งผู้ดูแลระบบ</span></label>
+        <button class="nyk-btn" id="reg-btn" type="submit">สมัครสมาชิก</button>
+        <p class="nyk-adm bad" id="reg-msg" hidden></p>
+      </form>
     </div>
   </section>
 
   <div id="admin-app" hidden>
+  <p class="nyk-loaderr" data-fallback-warn hidden>เชื่อมต่อ Google Sheets ไม่ได้ กำลังแสดงข้อมูลจากไฟล์สำรอง</p>
   <p class="nyk-loaderr" id="load-error" hidden>โหลดข้อมูลไม่สำเร็จ กรุณารีเฟรชหน้าอีกครั้ง</p>
 
   <div class="nyk-card" style="margin-top:14px">
     <h2>ขั้นตอนการปรับปรุงข้อมูล</h2>
     <ol class="nyk-steps">
       <li>ส่งออก <b>รายงานผลการนำเข้าข้อมูล</b> จากระบบ HDC เป็น Excel (.xlsx) หรือ CSV</li>
-      <li>ที่ส่วน <b>① นำเข้าไฟล์</b> เลือกไฟล์ ตรวจสรุป แล้วกด "เพิ่มเข้ารายการ" (ทำซ้ำได้หลายไฟล์)</li>
-      <li>กด <b>⬇ ดาวน์โหลด batches.json</b> (และ <b>settings.json</b> ถ้าแก้เกณฑ์หรือวันหยุด)</li>
-      <li>เปิด repository บน GitHub → <b>Add file → Upload files</b> → เลือกไฟล์ที่ดาวน์โหลด (ชื่อต้องเป็น <code>batches.json</code> / <code>settings.json</code> ตรงตัว) → <b>Commit changes</b> ไฟล์เดิมจะถูกแทนที่</li>
-      <li>รอ 1–2 นาที แดชบอร์ดจะแสดงข้อมูลใหม่ · ประวัติการแก้ไขทั้งหมดดูได้ที่ <b>Commits</b> ของ repository (ทำหน้าที่เป็น Audit log)</li>
+      <li>ที่ส่วน <b>① นำเข้าไฟล์</b> เลือกไฟล์ ระบบเทียบกับข้อมูลเดิมให้ก่อนบันทึก: <b>➕ ใหม่</b> · <b>🔄 อัปเดตสถานะ</b> (เช่น รอนำเข้า → นำเข้าสำเร็จ) · <b>⏭ ซ้ำ</b> (ไม่บันทึกซ้ำ) และตรวจว่าช่วงวันที่ต่อเนื่องจากข้อมูลเดิม แล้วกด <b>"💾 อัปเดตข้อมูลเข้า Google Sheets"</b></li>
+      <li>ผู้ดูแลระบบแก้เกณฑ์และวันหยุดราชการที่ส่วน <b>②</b> แล้วกด <b>"💾 บันทึกการตั้งค่า"</b></li>
+      <li>ทุกการนำเข้า ลบ และตั้งค่า ถูกบันทึกใน Audit log พร้อมชื่อผู้ดำเนินการ (ส่วน ④)</li>
     </ol>
-    <p class="nyk-note" style="margin-top:8px">หน้านี้ทำงานในเครื่องของผู้ใช้เท่านั้น ไม่ส่งข้อมูลไปที่ใด และไม่สามารถแก้ไขข้อมูลบนเว็บไซต์ได้เอง การเปลี่ยนแปลงจะมีผลเมื่อผู้มีสิทธิ์ใน repository อัปโหลดไฟล์เท่านั้น</p>
+    <p class="nyk-note" style="margin-top:8px">ข้อมูลทั้งหมดเก็บใน Google Sheets ของหน่วยงาน (แผ่นงาน Uploads · Batches · Units · Settings · Users · Audit) · ไฟล์บน GitHub เป็นไฟล์สำรองเมื่อ Google ขัดข้อง</p>
   </div>
 
   <div class="nyk-admintop">
-    <p class="nyk-dirty" id="dirty-note" hidden>มีการเปลี่ยนแปลงที่ยังไม่ได้ดาวน์โหลด · กดปุ่มดาวน์โหลดแล้วอัปโหลดขึ้น GitHub</p>
+    <p class="nyk-dirty" id="dirty-note" hidden>มีการแก้ไขการตั้งค่าที่ยังไม่ได้บันทึก · กด "💾 บันทึกการตั้งค่า"</p>
+  </div>
+
+  <div class="nyk-card nyk-admin nyk-migrate" id="admin-migrate" hidden>
+    <h2>🚚 ย้ายข้อมูลตั้งต้นเข้า Google Sheets (ทำครั้งแรกครั้งเดียว)</h2>
+    <p class="nyk-note">ตอนนี้ Google Sheets ยังไม่มีข้อมูลแดชบอร์ด กดปุ่มด้านล่างเพื่อย้ายข้อมูลจากไฟล์บน GitHub ได้แก่ รายการนำเข้าตั้งต้น 851 รายการ ไฟล์ที่นำเข้าเพิ่ม รายชื่อหน่วยบริการ 63 หน่วย และเกณฑ์/วันหยุดราชการ <span id="migrate-err"></span></p>
+    <button type="button" class="nyk-btn" id="migrate-btn">ย้ายข้อมูลตั้งต้นเข้า Google Sheets</button>
+    <p class="nyk-adm" id="migrate-msg" hidden></p>
   </div>
 
   <div class="nyk-card nyk-admin" id="admin">
     <h2>① นำเข้าไฟล์รายงานการส่งข้อมูล HDC</h2>
-    <p class="nyk-note">รองรับไฟล์ <b>.csv</b> (UTF-8 หรือภาษาไทย Windows) และ <b>.xlsx</b> ที่มีคอลัมน์ <b>หน่วยงาน</b> (หรือ <b>รหัสหน่วยบริการ</b>) · <b>วันที่อัพโหลด</b> · <b>สถานะ</b> · วันที่แบบ 1/12/2569 20:56 ได้ · ไม่รองรับ PDF · ไฟล์ที่ช่วงเวลาซ้อนกับไฟล์เดิมจะไม่ถูกนับซ้ำ และสถานะจากไฟล์ล่าสุดจะแทนที่สถานะเดิม</p>
+    <p class="nyk-note">รองรับไฟล์ <b>.csv</b> (UTF-8 หรือภาษาไทย Windows) และ <b>.xlsx</b> ที่มีคอลัมน์ <b>หน่วยงาน</b> (หรือ <b>รหัสหน่วยบริการ</b>) · <b>วันที่อัพโหลด</b> · <b>สถานะ</b> · วันที่แบบ 1/12/2569 20:56 ได้ · ไม่รองรับ PDF · ข้อมูลนำเข้าจะต่อจากข้อมูลเดิมเสมอ: รายการที่มีอยู่แล้วไม่ถูกบันทึกซ้ำ และสถานะจากไฟล์ล่าสุดจะแทนที่สถานะเดิม จึงส่งออกรายงานช่วงที่ซ้อนกับครั้งก่อนได้ (แนะนำให้เริ่มจากวันสุดท้ายของข้อมูลเดิม)</p>
     <label class="nyk-file"><span>เลือกไฟล์</span><input type="file" id="admin-file" accept=".csv,.xlsx,.txt"></label>
     <div data-draw="admin-preview"></div>
 
-    <h2 style="margin-top:14px;font-size:22px">ไฟล์ที่นำเข้าแล้ว (batches.json)</h2>
-    <p class="nyk-note">ไฟล์ตั้งต้น (PDF ณ 3 ธ.ค. 2569, 851 แถว) อยู่ใน seed.csv รวมอยู่ในแดชบอร์ดเสมอ และไม่แสดงในรายการนี้</p>
+    <h2 style="margin-top:14px;font-size:22px">ไฟล์ที่นำเข้าแล้ว (Google Sheets)</h2>
+    <p class="nyk-note">ข้อมูลจาก: <b data-source-note>—</b> · ลบไฟล์ได้เฉพาะผู้ดูแลระบบ</p>
     <div class="nyk-tablebox" style="max-height:300px">
       <table><thead><tr><th>ไฟล์</th><th class="n">แถว</th><th>ช่วงข้อมูล</th><th>นำเข้าเมื่อ</th><th></th></tr></thead>
       <tbody data-draw="admin-batches"></tbody></table>
     </div>
     <p class="nyk-lead" style="margin:12px 0"><span data-draw="admin-result">—</span></p>
-    <div class="nyk-exp"><button type="button" class="nyk-btn" id="dl-batches">⬇ ดาวน์โหลด batches.json</button></div>
+    <div class="nyk-exp"><button type="button" class="nyk-btn ghost" id="dl-batches" data-role="admin" hidden title="ดาวน์โหลด batches.json · settings.json · units.csv จาก Google Sheets ไปเก็บเป็นไฟล์สำรองบน GitHub">⬇ สำรองข้อมูลเป็นไฟล์</button></div>
   </div>
 
-  <div class="nyk-card nyk-admin" id="admin-settings">
-    <h2>② ตั้งค่าเกณฑ์การติดตาม และวันหยุดราชการ (settings.json)</h2>
+  <div class="nyk-card nyk-admin" id="admin-settings" data-role="admin" hidden>
+    <h2>② ตั้งค่าเกณฑ์การติดตาม และวันหยุดราชการ</h2>
     <div class="nyk-set">
       <label>เกณฑ์ส่งสม่ำเสมอ (% ของวันทำการ)<input type="number" id="set-target" min="1" max="100" step="1"></label>
       <label>แจ้งเตือนเมื่อไม่ได้ส่งตั้งแต่ (วัน)<input type="number" id="set-alert" min="1" max="90" step="1"></label>
@@ -100,18 +122,37 @@
         <textarea id="set-hol" rows="2" hidden aria-hidden="true"></textarea>
         <div data-draw="hol-cal"></div>
       </div>
-      <div class="wide"><button type="button" class="nyk-btn" id="set-save">⬇ ดาวน์โหลด settings.json</button> <span class="nyk-adm good" id="set-ok" hidden>ดาวน์โหลดแล้ว · นำไปอัปโหลดขึ้น GitHub แทนไฟล์เดิม</span><span class="nyk-adm bad" id="set-bad" hidden>ค่าที่กรอกไม่ถูกต้อง ตรวจเกณฑ์ (1–100) วันแจ้งเตือน (1–90) กำหนดดำเนินการ (1–60) และผู้ติดตามผล</span></div>
+      <div class="wide"><button type="button" class="nyk-btn" id="set-save">💾 บันทึกการตั้งค่า</button> <span class="nyk-adm good" id="set-ok" hidden>บันทึกเข้า Google Sheets แล้ว</span><span class="nyk-adm bad" id="set-bad" hidden>ค่าที่กรอกไม่ถูกต้อง ตรวจเกณฑ์ (1–100) วันแจ้งเตือน (1–90) กำหนดดำเนินการ (1–60) และผู้ติดตามผล</span></div>
+    </div>
+  </div>
+
+  <div class="nyk-card nyk-admin" id="admin-users" data-role="admin" hidden>
+    <div class="nyk-cardhead"><div><h2>③ จัดการสมาชิก <span class="nyk-pend" id="pend-n" hidden></span></h2>
+      <p class="nyk-note">อนุมัติ ไม่อนุมัติ ระงับ และกำหนดบทบาท · ผู้นำเข้าข้อมูลใช้ได้เฉพาะส่วน ① · ผู้ดูแลระบบใช้ได้ทุกส่วน · ข้อมูลสมาชิกเก็บใน Google Sheets</p></div>
+      <div class="nyk-exp"><button type="button" class="nyk-btn ghost" id="users-reload">↻ โหลดใหม่</button></div></div>
+    <p class="nyk-adm bad" id="users-msg" hidden></p>
+    <div class="nyk-tablebox" style="max-height:480px">
+      <table><thead><tr><th>สมาชิก</th><th>ตำแหน่ง</th><th>หน่วยงาน</th><th>สถานะ</th><th>บทบาท</th><th>สมัครเมื่อ</th><th>จัดการ</th></tr></thead>
+      <tbody id="users-body"></tbody></table>
+    </div>
+  </div>
+
+  <div class="nyk-card nyk-admin" id="admin-audit" data-role="admin" hidden>
+    <h2>④ บันทึกการใช้งานระบบ (Audit log)</h2>
+    <p class="nyk-note">การสมัคร เข้าสู่ระบบ (สำเร็จ/ไม่สำเร็จ) อนุมัติ เปลี่ยนสิทธิ์ นำเข้าไฟล์ ลบไฟล์ ตั้งค่าเกณฑ์ และสำรองข้อมูล · แสดง 200 รายการล่าสุด · แถวสีแดง = ไม่สำเร็จหรือถูกปฏิเสธ</p>
+    <div class="nyk-tablebox" style="max-height:360px">
+      <table><thead><tr><th>วันเวลา</th><th>ผู้ใช้</th><th>การดำเนินการ</th><th>รายละเอียด</th><th>ผล</th></tr></thead>
+      <tbody id="audit-body"></tbody></table>
     </div>
   </div>
 
   <div class="nyk-card nyk-admin" id="admin-password">
-    <h2>③ เปลี่ยนชื่อผู้ใช้ / รหัสผ่านผู้ดูแล (admin-auth.json)</h2>
-    <p class="nyk-note">กรอกชื่อผู้ใช้และรหัสผ่านใหม่ ดาวน์โหลดไฟล์ แล้วอัปโหลดขึ้น GitHub แทนไฟล์เดิม · ควรเปลี่ยนรหัสผ่านเมื่อมีการเปลี่ยนผู้ดูแล</p>
+    <h2>🔑 เปลี่ยนรหัสผ่านของฉัน</h2>
     <div class="nyk-login-f">
-      <label>ชื่อผู้ใช้ใหม่<input id="chg-user" autocomplete="username" maxlength="32"></label>
-      <label>รหัสผ่านใหม่ (อย่างน้อย 12 ตัว มีตัวพิมพ์เล็ก ใหญ่ ตัวเลข และอักขระพิเศษ)<input id="chg-pass" type="password" autocomplete="new-password" maxlength="128"></label>
-      <label>ยืนยันรหัสผ่านใหม่<input id="chg-pass2" type="password" autocomplete="new-password" maxlength="128"></label>
-      <button class="nyk-btn" id="chg-btn" type="button">สร้างไฟล์ admin-auth.json ใหม่</button>
+      <label>รหัสผ่านเดิม<input id="chg-old" type="password" autocomplete="current-password" maxlength="128"></label>
+      <label>รหัสผ่านใหม่ (อย่างน้อย 12 ตัว มีตัวพิมพ์เล็ก ใหญ่ ตัวเลข และอักขระพิเศษ)<input id="chg-new" type="password" autocomplete="new-password" maxlength="128"></label>
+      <label>ยืนยันรหัสผ่านใหม่<input id="chg-new2" type="password" autocomplete="new-password" maxlength="128"></label>
+      <button class="nyk-btn" id="chg-btn" type="button">เปลี่ยนรหัสผ่าน</button>
       <p class="nyk-adm bad" id="chg-msg" hidden></p>
     </div>
   </div>
